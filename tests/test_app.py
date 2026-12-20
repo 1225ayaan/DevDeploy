@@ -97,5 +97,3 @@ def test_reject_invalid_note(client, payload):
     assert response.get_json()["error"] == "Note content is required."
 
 
-def test_ci_failure_demo():
-    assert False, "Intentional CI failure demonstration"
