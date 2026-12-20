@@ -15,13 +15,15 @@ FROM python:3.12-slim AS runtime
 WORKDIR /app
 
 ENV PYTHONPATH=/install
+ENV PATH="/install/bin:${PATH}"
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
 COPY --from=builder /install /install
 
 COPY app.py .
+COPY wsgi.py .
 
 EXPOSE 8000
 
-CMD ["python", "app.py"]
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--preload", "--access-logfile", "-", "--error-logfile", "-", "wsgi:app"]

@@ -38,11 +38,16 @@ def test_home_endpoint(client):
     )
 
 
-def test_health_endpoint(client):
+def test_health_endpoint(client, monkeypatch):
+    mock_database(monkeypatch)
+
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.get_json() == {"status": "ok"}
+    assert response.get_json() == {
+        "status": "ok",
+        "database": "connected"
+    }
 
 
 def test_get_notes(client, monkeypatch):
@@ -97,3 +102,44 @@ def test_reject_invalid_note(client, payload):
     assert response.get_json()["error"] == "Note content is required."
 
 
+
+
+def test_health_checks_database_connection(client, monkeypatch):
+    connection = MagicMock()
+    cursor = MagicMock()
+
+    connection.__enter__.return_value = connection
+    connection.cursor.return_value.__enter__.return_value = cursor
+
+    monkeypatch.setattr(
+        notes_app,
+        "get_connection",
+        lambda: connection
+    )
+
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.get_json() == {
+        "status": "ok",
+        "database": "connected"
+    }
+    cursor.execute.assert_called_once_with("SELECT 1")
+
+
+def test_health_reports_database_unavailable(client, monkeypatch):
+    monkeypatch.setattr(
+        notes_app,
+        "get_connection",
+        lambda: (_ for _ in ()).throw(
+            notes_app.psycopg.OperationalError("Database unavailable")
+        )
+    )
+
+    response = client.get("/health")
+
+    assert response.status_code == 503
+    assert response.get_json() == {
+        "status": "error",
+        "database": "unavailable"
+    }
