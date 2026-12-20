@@ -17,9 +17,8 @@ def get_connection():
 def initialize_database():
     for attempt in range(10):
         try:
-            with get_connection() as conn:
-                with conn.cursor() as cur:
-                    cur.execute("""
+            with get_connection() as conn, conn.cursor() as cur:
+                cur.execute("""
                         CREATE TABLE IF NOT EXISTS notes (
                             id SERIAL PRIMARY KEY,
                             content TEXT NOT NULL,
@@ -42,12 +41,11 @@ def home():
 
 @app.route("/notes", methods=["GET"])
 def get_notes():
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT id, content, created_at FROM notes ORDER BY id"
-            )
-            notes = cur.fetchall()
+    with get_connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT id, content, created_at FROM notes ORDER BY id"
+        )
+        notes = cur.fetchall()
 
     return jsonify({"notes": notes})
 
@@ -60,13 +58,12 @@ def add_note():
     if not isinstance(content, str) or not content.strip():
         return jsonify({"error": "Note content is required."}), 400
 
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "INSERT INTO notes (content) VALUES (%s) RETURNING id, content, created_at",
-                (content.strip(),)
-            )
-            note = cur.fetchone()
+    with get_connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO notes (content) VALUES (%s) RETURNING id, content, created_at",
+            (content.strip(),)
+        )
+        note = cur.fetchone()
 
     return jsonify({"message": "Note created successfully.", "note": note}), 201
 
