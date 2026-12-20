@@ -95,3 +95,5 @@ def test_reject_invalid_note(client, payload):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == "Note content is required."
+
+
